@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fa" />
+    <title>Personalblatt BW</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Personalblatt Startseite">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-copy"><strong>personalblatt</strong><small>BADEN-WÜRTTEMBERG</small></span>
+        </a>
+        <div class="nav-label">ÜBERSICHT</div>
+        <nav>
+          <a class="nav-item active" href="#"><span class="nav-icon">▦</span> Personalübersicht</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="source-card">
+            <div class="source-title"><span class="google-sheet-icon">▤</span><span>Google Tabelle</span><span class="source-dot"></span></div>
+            <p id="source-copy">Verbindung wird vorbereitet</p>
+            <button id="source-action" class="source-action" type="button">Einrichtung ansehen <span>↗</span></button>
+          </div>
+          <div class="sidebar-user"><div class="user-avatar">DL</div><div><strong>Personalblatt BW</strong><small>Übersicht</small></div><span class="user-more">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar"><div class="breadcrumb"><span>Arbeitsbereich</span><b>/</b><strong>Personalübersicht</strong></div><div class="top-actions"><span class="sync-status"><i></i><span id="sync-label">Noch nicht verbunden</span></span><button class="icon-button" aria-label="Hilfe">?</button><div class="user-avatar small">DL</div></div></header>
+
+        <section class="page-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> PERSONALVERWALTUNG</div><h1>Personalübersicht</h1><p class="intro">Alle Mitarbeitenden und ihr aktueller Dienststatus auf einen Blick.</p></div>
+          <div class="heading-controls"><label class="select-wrap"><span class="control-icon">⌖</span><select id="city-select" aria-label="Stadt auswählen"><option value="Alle Städte">Alle Städte</option></select><span class="chevron">⌄</span></label><button id="refresh-button" class="refresh-button" type="button"><span>↻</span> Aktualisieren</button></div>
+        </section>
+
+        <section class="summary-grid" aria-label="Zusammenfassung">
+          <article class="summary-card"><div class="summary-top"><span>MITARBEITENDE</span><span class="summary-icon people-icon">♙</span></div><div class="summary-value" id="total-count">—</div><div class="summary-foot">in der ausgewählten Stadt</div></article>
+          <article class="summary-card"><div class="summary-top"><span>IM DIENST</span><span class="summary-icon on-icon">↗</span></div><div class="summary-value" id="on-count">—</div><div class="summary-foot"><span class="mini-dot green"></span>Aktuell eingestempelt</div></article>
+          <article class="summary-card"><div class="summary-top"><span>AUSSER DIENST</span><span class="summary-icon off-icon">◷</span></div><div class="summary-value" id="off-count">—</div><div class="summary-foot"><span class="mini-dot gray"></span>Aktuell ausgestempelt</div></article>
+          <article class="summary-card"><div class="summary-top"><span>STUNDEN HEUTE</span><span class="summary-icon hours-icon">◴</span></div><div class="summary-value" id="hours-count">—</div><div class="summary-foot">laut Zeiterfassung</div></article>
+        </section>
+
+        <section class="roster-panel">
+          <div class="roster-heading"><div><h2>Teamübersicht</h2><p id="roster-subtitle">Mitarbeitende nach Tabellenreihenfolge</p></div><div class="roster-tools"><label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Mitarbeiter suchen…" /></label><button class="filter-button" type="button" aria-label="Filter">☷ <span>Filter</span></button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>MITARBEITER</th><th>RANG</th><th>TG</th><th>STADT</th><th>STATUS</th><th>LETZTER STEMPEL</th><th>STUNDEN HEUTE</th><th></th></tr></thead><tbody id="roster-body"></tbody></table>
+            <div class="empty-state" id="empty-state"><div class="empty-illustration"><span>▤</span><i>↗</i></div><h3 id="empty-title">Google Tabelle verbinden</h3><p id="empty-description">Sobald die private Google-Tabelle angebunden ist, erscheinen hier die Mitarbeitenden in der Reihenfolge der Tabelle.</p><button id="empty-action" type="button">Einrichtung starten <span>→</span></button></div>
+          </div>
+          <footer class="table-footer"><span id="row-count">Keine Daten geladen</span><div class="pagination"><button disabled aria-label="Vorherige Seite">‹</button><span class="page-number">1</span><button disabled aria-label="Nächste Seite">›</button></div></footer>
+        </section>
+        <footer class="page-footer"><span>Personalblatt BW <span class="footer-dot">·</span> Daten werden aus der Google-Tabelle gelesen</span><span id="last-sync">Zuletzt synchronisiert: —</span></footer>
+      </main>
+    </div>
+    <dialog id="setup-dialog" class="setup-dialog"><form method="dialog"><button class="dialog-close" aria-label="Schließen">×</button></form><div class="dialog-mark">▤</div><div class="eyebrow">DATENQUELLE</div><h2>Google Tabelle anbinden</h2><p>Die Übersicht liest die Mitarbeiterdaten direkt aus einer privaten Google-Tabelle. Dafür braucht die App Leserechte über ein Google-Konto.</p><div class="setup-steps"><div><span>1</span><p><strong>Google-Zugriff einrichten</strong><small>OAuth-Anmeldung für ein Konto mit Leserechten</small></p></div><div><span>2</span><p><strong>Tabelle auswählen</strong><small>Tabellen-ID, Tabellenblatt und Spalten zuordnen</small></p></div><div><span>3</span><p><strong>Übersicht synchronisieren</strong><small>Die Tabelle bleibt unverändert; es wird nicht gestempelt</small></p></div></div><div class="dialog-note"><span>i</span><span>Die Verbindung kann erst aktiviert werden, wenn Google-OAuth-Zugangsdaten und die Tabellenstruktur vorliegen.</span></div><form method="dialog"><button class="dialog-done">Verstanden</button></form></dialog>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
