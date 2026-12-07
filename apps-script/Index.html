@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Blackwater</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--line:#e8ecf0;--text:#202631;--mut:#7b8691;--green:#187b56;--greenbg:#eaf5ef;--amber:#a5701a;--amberbg:#fbf3e3;--red:#b4413a;--redbg:#fbecea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+h1{margin:0;font-size:26px;letter-spacing:-.5px}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+button{font:inherit;cursor:pointer}
+#refresh{background:var(--green);color:#fff;border:0;border-radius:7px;padding:8px 14px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat small{color:var(--mut);font-size:11px;letter-spacing:.6px;font-weight:700;text-transform:uppercase}
+.stat b{display:block;font-size:26px;margin-top:4px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding:14px;border-bottom:1px solid var(--line);align-items:center}
+.tools input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:12px;color:#44505b}
+.chip.on{background:var(--greenbg);border-color:#bfe0cf;color:var(--green);font-weight:600}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:780px}
+th{background:#fafbfc;text-align:left;font-size:11px;letter-spacing:.5px;color:var(--mut);text-transform:uppercase;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid #f0f2f4;white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#fafcfb}
+.name{font-weight:600}
+.tg{color:var(--mut);font-size:12px}
+.pill{display:inline-block;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:600;background:#f0f2f4;color:#6b7680}
+.pill.on{background:var(--greenbg);color:var(--green)}
+.pill.away{background:var(--amberbg);color:var(--amber)}
+.pill.inactive{background:var(--redbg);color:var(--red)}
+.tags{display:flex;gap:5px}
+tr.detail td{background:#fafbfc;white-space:normal}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 24px}
+.grid div small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.notes{grid-column:1/-1}
+#msg{padding:40px 20px;text-align:center;color:var(--mut)}
+#msg.err{color:var(--red)}
+footer{margin-top:14px;color:var(--mut);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Personal Blackwater</h1><div class="sub">Sheriff Department · Personalübersicht</div></div>
+    <button id="refresh" type="button">↻ Aktualisieren</button>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><small>Personal</small><b id="s-total">–</b></div>
+    <div class="stat"><small>Im Dienst</small><b id="s-on">–</b></div>
+    <div class="stat"><small>Abgemeldet</small><b id="s-away">–</b></div>
+    <div class="stat"><small>Inaktiv</small><b id="s-inactive">–</b></div>
+  </section>
+
+  <section class="panel">
+    <div class="tools">
+      <input id="q" type="search" placeholder="Name, TG oder Rang suchen…">
+      <div class="chips" id="chips">
+        <button class="chip on" data-f="all">Alle</button>
+        <button class="chip" data-f="on">Im Dienst</button>
+        <button class="chip" data-f="away">Abgemeldet</button>
+        <button class="chip" data-f="inactive">Inaktiv</button>
+      </div>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Name</th><th>Rang</th><th>Status</th><th>Seit</th><th>Std. Woche</th><th>Befördert</th><th></th></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <div id="msg">Lade Daten…</div>
+  </section>
+
+  <footer><span>Daten aus der Google-Tabelle (nur lesend)</span><span id="upd"></span></footer>
+</div>
+
+<script>
+let data = [], filter = 'all';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtH = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' h'; };
+const yes = v => v ? 'Ja' : 'Nein';
+
+function pills(p) {
+  let s = `<span class="pill ${p.on ? 'on' : ''}">${p.on ? 'Im Dienst' : 'Außer Dienst'}</span>`;
+  if (p.away) s += ` <span class="pill away">Abgemeldet${p.awayRange ? ' · ' + esc(p.awayRange) : ''}</span>`;
+  if (p.inactive) s += ` <span class="pill inactive">Inaktiv</span>`;
+  return `<div class="tags">${s}</div>`;
+}
+
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  const list = data.filter(p =>
+    (filter === 'all' || (filter === 'on' && p.on) || (filter === 'away' && p.away) || (filter === 'inactive' && p.inactive)) &&
+    (p.name + ' ' + p.tg + ' ' + p.rank).toLowerCase().includes(q));
+
+  $('#s-total').textContent = data.length;
+  $('#s-on').textContent = data.filter(p => p.on).length;
+  $('#s-away').textContent = data.filter(p => p.away).length;
+  $('#s-inactive').textContent = data.filter(p => p.inactive).length;
+
+  const open = new Set([...document.querySelectorAll('tr.detail')].map(r => r.dataset.tg));
+  $('#body').innerHTML = list.map(p => `
+    <tr class="row" data-tg="${esc(p.tg)}">
+      <td><div class="name">${esc(p.name)}</div><div class="tg">TG ${esc(p.tg)}</div></td>
+      <td>${esc(p.rank)}</td>
+      <td>${pills(p)}</td>
+      <td>${esc(p.since) || '–'}</td>
+      <td>${fmtH(p.weekHours)}</td>
+      <td>${esc(p.promoted) || '–'}</td>
+      <td>›</td>
+    </tr>` + (open.has(p.tg) ? detail(p) : '')).join('');
+
+  $('#msg').style.display = list.length ? 'none' : 'block';
+  if (!list.length) { $('#msg').className = ''; $('#msg').textContent = 'Keine Einträge gefunden.'; }
+}
+
+function detail(p) {
+  return `<tr class="detail" data-tg="${esc(p.tg)}"><td colspan="7"><div class="grid">
+    <div><small>Eingestellt</small>${esc(p.hired) || '–'}</div>
+    <div><small>Letzte Beförderung</small>${esc(p.promoted) || '–'}</div>
+    <div><small>Aufgaben / Sonderfunktionen</small>${esc(p.tasks) || '–'}</div>
+    <div><small>Interesse an Units</small>${esc(p.units) || '–'}</div>
+    <div><small>Dienstwaffen</small>${yes(p.weapons)}</div>
+    <div><small>Department-Dienstpferd</small>${yes(p.deptHorse)}</div>
+    <div><small>Privates Dienstpferd</small>${yes(p.ownHorse)}</div>
+    ${p.notes ? `<div class="notes"><small>Notizen</small>${esc(p.notes)}</div>` : ''}
+  </div></td></tr>`;
+}
+
+function load() {
+  $('#refresh').disabled = true;
+  const done = res => {
+    data = res.employees;
+    $('#upd').textContent = 'Stand: ' + res.updated;
+    render();
+    $('#refresh').disabled = false;
+  };
+  const fail = e => {
+    $('#msg').style.display = 'block';
+    $('#msg').className = 'err';
+    $('#msg').textContent = 'Daten konnten nicht geladen werden: ' + (e && e.message || e);
+    $('#refresh').disabled = false;
+  };
+  if (window.google && google.script && google.script.run) {
+    google.script.run.withSuccessHandler(done).withFailureHandler(fail).WEB_Personal();
+  } else if (window.DEMO) {
+    done(window.DEMO);
+  } else {
+    fail('Nur in der Apps-Script-Web-App verfügbar.');
+  }
+}
+
+$('#refresh').onclick = load;
+$('#q').oninput = render;
+$('#chips').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+  render();
+};
+$('#body').onclick = e => {
+  const r = e.target.closest('tr.row'); if (!r) return;
+  const next = r.nextElementSibling;
+  if (next && next.classList.contains('detail')) next.remove();
+  else r.insertAdjacentHTML('afterend', detail(data.find(p => p.tg === r.dataset.tg)));
+};
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
